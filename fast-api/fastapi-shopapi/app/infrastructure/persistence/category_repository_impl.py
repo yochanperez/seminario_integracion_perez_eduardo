@@ -1,7 +1,9 @@
 # app/infrastructure/persistence/category_repository_impl.py
 from __future__ import annotations
 
+from fastapi import HTTPException
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.domain.entities.category import Category
@@ -65,7 +67,14 @@ class SqlAlchemyCategoryRepository(CategoryRepository):
         model = self.db.get(CategoryModel, category.id)
         if model is not None:
             self.db.delete(model)
-            self.db.commit()
+            try:
+                self.db.commit()
+            except IntegrityError as exc:
+                self.db.rollback()
+                raise HTTPException(
+                    status_code=409,
+                    detail="No se puede eliminar la categoría porque tiene productos asociados.",
+                ) from exc
 
     def list(self, filters: CategoryFilters, page: int, page_size: int) -> Page[Category]:
         stmt = select(CategoryModel)

@@ -37,7 +37,10 @@ class CategoryModel(Base):
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    products: Mapped[list["ProductModel"]] = relationship(back_populates="category")
+    products: Mapped[list["ProductModel"]] = relationship(
+        back_populates="category",
+        passive_deletes=True,
+    )
 
 
 class ProductModel(Base):
